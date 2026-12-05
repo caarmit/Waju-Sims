@@ -30,7 +30,15 @@ ADDED_SCRIPTS = [
     "scenes/ui/macros/macro_bar.gd",
     "scenes/ui/macros/macro_editor.gd",
     "scenes/ui/macros/macro_system.gd",
+    "scenes/ui/macros/overhead_marker_manager.gd",
     "scenes/ui/screen_vignette.gd",
+]
+
+ADDED_ASSETS = [
+    "scenes/ui/macros/markers/mark_link1.png",
+    "scenes/ui/macros/markers/mark_link2.png",
+    "scenes/ui/macros/markers/mark_stop1.png",
+    "scenes/ui/macros/markers/mark_stop2.png",
 ]
 
 ADDED_CLASSES = [
@@ -53,6 +61,11 @@ ADDED_CLASSES = [
         "base": "Node",
         "class": "MacroSystem",
         "path": "res://scenes/ui/macros/macro_system.gd",
+    },
+    {
+        "base": "Node",
+        "class": "OverheadMarkerManager",
+        "path": "res://scenes/ui/macros/overhead_marker_manager.gd",
     },
     {
         "base": "CanvasLayer",
@@ -143,14 +156,14 @@ def main() -> None:
         drop_paths.add(rel)
         drop_paths.add(base + ".gd.remap")
         drop_paths.add(base + ".gdc")
-    for rel in ADDED_SCRIPTS:
+    for rel in ADDED_SCRIPTS + ADDED_ASSETS:
         drop_paths.add(rel)
 
     kept_entries = [e for e in entries if e[0] not in drop_paths]
 
     # Collect payloads to append
     append_files = [(".godot/global_script_class_cache.cfg", new_class_cache)]
-    for rel in MODIFIED_SCRIPTS + ADDED_SCRIPTS:
+    for rel in MODIFIED_SCRIPTS + ADDED_SCRIPTS + ADDED_ASSETS:
         disk_path = os.path.join(PROJECT_DIR, rel)
         with open(disk_path, "rb") as sf:
             append_files.append((rel, sf.read()))

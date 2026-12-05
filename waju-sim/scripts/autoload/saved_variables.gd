@@ -56,7 +56,8 @@ var save_data: Dictionary = {
 	"ui_positions": {},
 	"ui_scales": {},
 	"macros": {
-		"list": []
+		"list": [],
+		"initialized": false
 	}
 	
 	## Encounter specific waymarks
@@ -164,7 +165,14 @@ func get_macros() -> Array:
 	return []
 
 
+func has_initialized_macros() -> bool:
+	if has_data("macros", "initialized"):
+		return bool(get_data("macros", "initialized"))
+	return false
+
+
 func save_macros(macros: Array) -> void:
+	on_variable_saved("macros", "initialized", true)
 	on_variable_saved("macros", "list", macros.duplicate(true))
 
 

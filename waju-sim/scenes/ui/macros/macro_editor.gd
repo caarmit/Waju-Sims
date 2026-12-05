@@ -18,19 +18,27 @@ const COLOR_PRESETS := [
 	{"label": "Magenta", "hex": "#e080ff"}
 ]
 
-const P4_DEBUFF_PRESETS := [
-	{"name": "Entropy Real", "text": "1. Entropy: Twisters", "color": "#ff9f43", "clear_first": false, "slot": 0},
-	{"name": "Entropy Fake", "text": "1. Entropy: Donut", "color": "#ff9f43", "clear_first": false, "slot": 1},
-	{"name": "Fluid Real", "text": "2. Fluid: Twisters", "color": "#66e0ff", "clear_first": false, "slot": 5},
-	{"name": "Fluid Fake", "text": "2. Fluid: Donut", "color": "#66e0ff", "clear_first": false, "slot": 6},
-	{"name": "Shriek Real", "text": "Shriek Real", "color": "#ff6b6b", "clear_first": false, "slot": 3},
-	{"name": "Shriek Fake", "text": "Shriek Fake", "color": "#ff6b6b", "clear_first": false, "slot": 4},
-	{"name": "Bomb Real", "text": "Bomb Real: Stillness", "color": "#ffe066", "clear_first": false, "slot": 8},
-	{"name": "Bomb Fake", "text": "Bomb Fake: Motion", "color": "#ffe066", "clear_first": false, "slot": 9},
-	{"name": "Water Real", "text": "Water Real: Stack", "color": "#6bff8b", "clear_first": false, "slot": 13},
-	{"name": "Water Fake", "text": "Water Fake: Spread", "color": "#6bff8b", "clear_first": false, "slot": 14},
-	{"name": "Lightning Real", "text": "Lightning Real: Spread", "color": "#e080ff", "clear_first": false, "slot": 18},
-	{"name": "Lightning Fake", "text": "Lightning Fake: Stack", "color": "#e080ff", "clear_first": false, "slot": 19}
+const LPDU_PRESETS := [
+	# Top-left: Personal spread & Acc.Bomb macros
+	{"name": "Short Spread", "text": "I'm SHORT SPREAD", "color": "#e080ff", "clear_first": false, "slot": 0, "marker": "short_spread"},
+	{"name": "Long Spread", "text": "I'm LONG SPREAD", "color": "#ff6b6b", "clear_first": false, "slot": 1, "marker": "long_spread"},
+	{"name": "Fake Bomb", "text": "Bomb: MOTION", "color": "#ffe066", "clear_first": false, "slot": 5},
+	{"name": "Real Bomb", "text": "Bomb: STILLNESS", "color": "#ffe066", "clear_first": false, "slot": 6},
+	# Top-right: Shotcaller Gaze macros
+	{"name": "Fake Gaze 1", "text": "Gaze1: Look INSIDE.", "color": "#ff6b6b", "clear_first": false, "slot": 3},
+	{"name": "Real Gaze 1", "text": "Gaze1: Look OUT.", "color": "#6bff8b", "clear_first": false, "slot": 4},
+	{"name": "Fake Gaze 2", "text": "Gaze2: Look INSIDE.", "color": "#ff6b6b", "clear_first": false, "slot": 8},
+	{"name": "Real Gaze 2", "text": "Gaze2: Look OUT.", "color": "#6bff8b", "clear_first": false, "slot": 9},
+	# Bottom-left: Shotcaller AoE (Lightning / Ice) macros
+	{"name": "True Lightning", "text": "TRUE lightning (Lines)", "color": "#e080ff", "clear_first": false, "slot": 15},
+	{"name": "Fake Lightning", "text": "FAKE lightning (Lines)", "color": "#e080ff", "clear_first": false, "slot": 16},
+	{"name": "True Ice", "text": "TRUE ice (Cones)", "color": "#66e0ff", "clear_first": false, "slot": 20},
+	{"name": "Fake Ice", "text": "FAKE ice (Cones)", "color": "#66e0ff", "clear_first": false, "slot": 21},
+	# Bottom-right: Shotcaller Chaos (Inferno / Tsunami) macros
+	{"name": "Real Inferno", "text": "Fire is AOE (dodge)", "color": "#ff9f43", "clear_first": false, "slot": 18},
+	{"name": "Fake Inferno", "text": "Fire is DONUT (stay)", "color": "#ff9f43", "clear_first": false, "slot": 19},
+	{"name": "Real Tsunami", "text": "Water is DONUT (stay)", "color": "#66e0ff", "clear_first": false, "slot": 23},
+	{"name": "Fake Tsunami", "text": "Water is AOE (dodge)", "color": "#66e0ff", "clear_first": false, "slot": 24}
 ]
 
 var _macros: Array = []
@@ -203,10 +211,10 @@ func _build_ui() -> void:
 	form_btn_hbox.add_child(spacer)
 
 	var presets_btn := Button.new()
-	presets_btn.text = "Load P4 Debuff Presets"
+	presets_btn.text = "Load LPDU Preset"
 	presets_btn.focus_mode = Control.FOCUS_NONE
-	presets_btn.tooltip_text = "Add preset macro buttons for Phase 4 debuffs"
-	presets_btn.pressed.connect(_on_load_p4_presets_pressed)
+	presets_btn.tooltip_text = "Replace macro grid with the LPDU Phase 4 preset"
+	presets_btn.pressed.connect(_on_load_preset_pressed)
 	form_btn_hbox.add_child(presets_btn)
 
 	error_label = Label.new()
@@ -365,8 +373,11 @@ func _on_save_button_pressed() -> void:
 	}
 
 	if _editing_index >= 0 and _editing_index < _macros.size():
-		if _macros[_editing_index] is Dictionary and _macros[_editing_index].has("slot"):
-			new_entry["slot"] = int(_macros[_editing_index]["slot"])
+		if _macros[_editing_index] is Dictionary:
+			if _macros[_editing_index].has("slot"):
+				new_entry["slot"] = int(_macros[_editing_index]["slot"])
+			if _macros[_editing_index].has("marker"):
+				new_entry["marker"] = str(_macros[_editing_index]["marker"])
 		_macros[_editing_index] = new_entry
 	else:
 		var free_slot := _find_first_free_slot()
@@ -432,28 +443,22 @@ func _delete_macro(index: int) -> void:
 	_commit_changes()
 
 
-func _on_load_p4_presets_pressed() -> void:
-	var existing_names := {}
-	for entry in _macros:
-		if entry is Dictionary:
-			existing_names[str(entry.get("name", ""))] = true
+func _on_load_preset_pressed() -> void:
+	_macros.clear()
+	_reset_form()
 	var used_slots := {}
-	for entry in _macros:
-		if entry is Dictionary and entry.has("slot"):
-			used_slots[int(entry["slot"])] = true
-	for preset in P4_DEBUFF_PRESETS:
-		if not existing_names.has(preset["name"]):
-			var target_slot := -1
-			if preset.has("slot") and not used_slots.has(int(preset["slot"])):
-				target_slot = int(preset["slot"])
-			else:
-				target_slot = _find_first_free_slot()
-			if target_slot == -1:
-				break
-			var entry_copy: Dictionary = preset.duplicate(true)
-			entry_copy["slot"] = target_slot
-			used_slots[target_slot] = true
-			_macros.append(entry_copy)
+	for preset in LPDU_PRESETS:
+		var target_slot := -1
+		if preset.has("slot") and not used_slots.has(int(preset["slot"])):
+			target_slot = int(preset["slot"])
+		else:
+			target_slot = _find_first_free_slot()
+		if target_slot == -1:
+			break
+		var entry_copy: Dictionary = preset.duplicate(true)
+		entry_copy["slot"] = target_slot
+		used_slots[target_slot] = true
+		_macros.append(entry_copy)
 	_commit_changes()
 
 

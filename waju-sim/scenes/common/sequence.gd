@@ -24,10 +24,11 @@ func _ready() -> void:
 	get_tree().get_root().set_size(screen_res)
 	if SavedVariables.save_data["settings"]["maximized"]:
 		get_tree().get_root().set_mode(Window.MODE_MAXIMIZED)
-	# Attach user-defined macro system before ui_ready so saved positions load.
-	var macro_system := MacroSystem.new()
-	macro_system.name = "MacroSystem"
-	add_child(macro_system)
+	# Attach user-defined macro system for Phase 4 before ui_ready so saved positions load.
+	if get_node_or_null("%P4Seq") != null:
+		var macro_system := MacroSystem.new()
+		macro_system.name = "MacroSystem"
+		add_child(macro_system)
 	# Set UI
 	GameEvents.emit_ui_ready()
 	# Start sequence.

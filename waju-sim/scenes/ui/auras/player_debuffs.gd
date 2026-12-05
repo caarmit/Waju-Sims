@@ -14,10 +14,12 @@ var _screen_vignette: ScreenVignette
 func _ready():
 	section_key = "player_debuffs"
 	GameEvents.ui_ready.connect(on_ui_ready)
-	_screen_vignette = ScreenVignette.new()
-	_screen_vignette.name = "ScreenVignette"
-	add_child(_screen_vignette)
-	debuff_container.child_entered_tree.connect(_on_debuff_added)
+	var root_scene := owner if owner != null else get_tree().current_scene
+	if root_scene != null and root_scene.get_node_or_null("%P4Seq") != null:
+		_screen_vignette = ScreenVignette.new()
+		_screen_vignette.name = "ScreenVignette"
+		add_child(_screen_vignette)
+		debuff_container.child_entered_tree.connect(_on_debuff_added)
 
 
 func _on_debuff_added(node: Node) -> void:

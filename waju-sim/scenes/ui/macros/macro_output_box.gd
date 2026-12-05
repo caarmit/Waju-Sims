@@ -6,7 +6,7 @@
 extends MovableCanvasLayer
 class_name MacroOutputBox
 
-const BOX_MIN_SIZE := Vector2(440, 240)
+const BOX_MIN_SIZE := Vector2(440, 400)
 const PLACEHOLDER_TEXT := "Drag to move. Press a macro button to print here."
 
 var panel_container: PanelContainer
@@ -117,7 +117,7 @@ func _build_ui() -> void:
 	output_label.scroll_following = true
 	output_label.fit_content = false
 	output_label.selection_enabled = false
-	output_label.custom_minimum_size = Vector2(420, 190)
+	output_label.custom_minimum_size = Vector2(420, 350)
 	output_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	output_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	output_label.mouse_filter = Control.MOUSE_FILTER_PASS

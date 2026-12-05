@@ -9,10 +9,15 @@ class_name MacroSystem
 var macro_output_box: MacroOutputBox
 var macro_bar: MacroBar
 var macro_editor: MacroEditor
+var marker_manager: OverheadMarkerManager
 var _macros: Array = []
 
 
 func _ready() -> void:
+	marker_manager = OverheadMarkerManager.new()
+	marker_manager.name = "OverheadMarkerManager"
+	add_child(marker_manager)
+
 	macro_output_box = MacroOutputBox.new()
 	macro_output_box.name = "MacroOutputBox"
 	add_child(macro_output_box)
@@ -31,6 +36,9 @@ func _ready() -> void:
 	macro_editor.macros_updated.connect(_on_macros_updated)
 
 	_macros = SavedVariables.get_macros()
+	if _macros.is_empty() and not SavedVariables.has_initialized_macros():
+		_macros = MacroEditor.LPDU_PRESETS.duplicate(true)
+		SavedVariables.save_macros(_macros)
 	macro_bar.set_macros(_macros)
 
 
@@ -39,6 +47,10 @@ func _on_macro_triggered(macro: Dictionary) -> void:
 	var color_hex := str(macro.get("color", "#ffffff"))
 	var clear_first := bool(macro.get("clear_first", false))
 	macro_output_box.append_macro_text(text, color_hex, clear_first)
+
+	var marker_key := marker_manager.detect_marker_from_macro(macro)
+	if not marker_key.is_empty():
+		marker_manager.toggle_player_marker(marker_key)
 
 
 func _on_edit_macros_requested() -> void:
