@@ -98,7 +98,7 @@ func _physics_process(delta : float) -> void:
 	if not player.is_on_floor():
 		player.velocity.y -= gravity * delta
 	
-	if is_frozen or spectate_mode or player.sliding:
+	if is_frozen or spectate_mode or player.sliding or Global.is_editing_macros:
 		return
 	
 	# 3D Movement (camera relative).
@@ -207,6 +207,8 @@ func set_grounded(grounded: bool) -> void:
 
 # Mouse event handling
 func _unhandled_input(event : InputEvent) -> void:
+	if Global.is_editing_macros:
+		return
 	# Mouse motion.
 	if event is InputEventMouseMotion:
 		if Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:

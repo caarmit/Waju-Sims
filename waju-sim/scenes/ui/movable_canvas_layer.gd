@@ -21,7 +21,9 @@ const DEFAULT_UI_POSITIONS = {
 	"fail_list": [0.028, 0.201],
 	"party_list": [0.706, 0.279],
 	"player_debuffs": [0.576, 0.667],
-	"enmity_cast_bar": [0.174, 0.711]
+	"enmity_cast_bar": [0.174, 0.711],
+	"macro_bar": [0.42, 0.80],
+	"macro_output": [0.028, 0.50]
 }
 const DEFAULT_UI_SCALES = {
 	"action_bar": Vector2(1, 1),
@@ -29,7 +31,9 @@ const DEFAULT_UI_SCALES = {
 	"fail_list": Vector2(1, 1),
 	"party_list": Vector2(1, 1),
 	"player_debuffs": Vector2(2, 2),
-	"enmity_cast_bar": Vector2(0.85, 0.85)
+	"enmity_cast_bar": Vector2(0.85, 0.85),
+	"macro_bar": Vector2(1, 1),
+	"macro_output": Vector2(1, 1)
 }
 const UI_SCALE_INCREMENT = Vector2(0.05, 0.05)
 
@@ -71,11 +75,14 @@ func init_position():
 	GameEvents.toggle_move_ui.connect(on_toggle_move_ui)
 	
 	margin_container = $MarginContainer
-	move_ui_reset_button  = %MoveUIResetButton
+	move_ui_reset_button = get_node_or_null("%MoveUIResetButton")
+	if move_ui_reset_button == null and get_tree().current_scene:
+		move_ui_reset_button = get_tree().current_scene.get_node_or_null("%MoveUIResetButton")
 
 	#margin_container_start_position = margin_container.position
 	#move_ui_reset_button.save_position.connect(save_position)
-	move_ui_reset_button.reset_position.connect(reset_position)
+	if move_ui_reset_button:
+		move_ui_reset_button.reset_position.connect(reset_position)
 	load_position_and_scale()
 	set_process(false)
 

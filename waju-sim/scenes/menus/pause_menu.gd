@@ -7,6 +7,8 @@ extends CanvasLayer
 
 
 func _input(event: InputEvent) -> void:
+	if Global.is_editing_macros:
+		return
 	if event.is_action_pressed("pause"):
 		_on_pause_keybind_pressed()
 

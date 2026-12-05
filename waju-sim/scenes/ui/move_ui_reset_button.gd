@@ -18,7 +18,7 @@ func _ready():
 
 # Handle move_ui toggle.
 func _unhandled_input(event : InputEvent) -> void:
-	if control_menu.visible:
+	if control_menu.visible or Global.is_editing_macros:
 		return
 	if event is InputEventKey and event.get_keycode() == keybinds["move_ui"]:
 		GameEvents.emit_toggle_move_ui(event.is_pressed())

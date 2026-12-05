@@ -43,6 +43,7 @@ var selected_role_index := 4
 var selected_sequence_index := 0
 var spectate_mode := false
 var is_moving_ui := false
+var is_editing_macros := false
 var hide_bots := false
 var current_focus_key := ""
 

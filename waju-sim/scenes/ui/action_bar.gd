@@ -37,7 +37,7 @@ func _ready() -> void:
 
 # Handles Action Bar and Reset keybinds.
 func _unhandled_input(event : InputEvent) -> void:
-	if control_menu.visible or Global.is_moving_ui:
+	if control_menu.visible or Global.is_moving_ui or Global.is_editing_macros:
 		return
 	if event is InputEventKey:
 		var keycode : int = event.get_keycode_with_modifiers()

@@ -40,7 +40,8 @@ var save_data: Dictionary = {
 		
 		## Could make this ultimate specific, but for now keeping it global.
 		"pt_list_order": ["t1", "t2", "h1", "h2", "m1", "m2", "r1", "r2"],
-		"pt_list_player_top": true
+		"pt_list_player_top": true,
+		"pt_list_h1_regen": false
 	},
 	## Global Keybinds.
 	"keybinds": {
@@ -53,7 +54,10 @@ var save_data: Dictionary = {
 	},
 	
 	"ui_positions": {},
-	"ui_scales": {}
+	"ui_scales": {},
+	"macros": {
+		"list": []
+	}
 	
 	## Encounter specific waymarks
 	#"waymarks": {
@@ -150,6 +154,18 @@ func get_screen_res() -> Vector2i:
 
 func get_screen_pos():
 	return save_data["settings"]["screen_pos"]
+
+
+func get_macros() -> Array:
+	if has_data("macros", "list"):
+		var raw = get_data("macros", "list")
+		if raw is Array:
+			return raw.duplicate(true)
+	return []
+
+
+func save_macros(macros: Array) -> void:
+	on_variable_saved("macros", "list", macros.duplicate(true))
 
 
 func get_encounter_data(category: String, key: String) -> Variant:

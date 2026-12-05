@@ -47,6 +47,8 @@ func _ready() -> void:
 
 
 func _unhandled_input(event : InputEvent) -> void:
+	if Global.is_editing_macros:
+		return
 	# Only take in keyboard inputs.
 	if event is not InputEventKey:
 		return
