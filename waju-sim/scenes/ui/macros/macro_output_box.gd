@@ -6,17 +6,47 @@
 extends MovableCanvasLayer
 class_name MacroOutputBox
 
-const BOX_MIN_SIZE := Vector2(440, 400)
+const DEFAULT_BOX_SIZE := Vector2(360, 280)
+const MIN_BOX_SIZE := Vector2(220, 110)
+const MAX_BOX_SIZE := Vector2(900, 720)
+const DEFAULT_FONT_SIZE := 20
+const MIN_FONT_SIZE := 12
+const MAX_FONT_SIZE := 36
+const FONT_SIZE_STEP := 2
 const PLACEHOLDER_TEXT := "Drag to move. Press a macro button to print here."
+
+
+class CornerResizeGrip extends Control:
+	func _ready() -> void:
+		custom_minimum_size = Vector2(18, 18)
+		size_flags_horizontal = Control.SIZE_SHRINK_END
+		size_flags_vertical = Control.SIZE_SHRINK_END
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		mouse_default_cursor_shape = Control.CURSOR_FDIAGSIZE
+		tooltip_text = "Drag corner to resize Macro Output"
+
+	func _draw() -> void:
+		var col := Color(0.95, 0.80, 0.55, 0.78)
+		draw_line(Vector2(6, 15), Vector2(15, 6), col, 1.5, true)
+		draw_line(Vector2(10, 15), Vector2(15, 10), col, 1.5, true)
+		draw_line(Vector2(14, 15), Vector2(15, 14), col, 1.5, true)
+
 
 var panel_container: PanelContainer
 var header_panel: PanelContainer
 var output_label: RichTextLabel
+var font_dec_button: Button
+var font_inc_button: Button
 var clear_button: Button
 var move_ui_bg: Panel
 
+var _box_size := DEFAULT_BOX_SIZE
+var _font_size := DEFAULT_FONT_SIZE
 var _is_direct_dragging := false
 var _drag_prev_mouse_pos := Vector2.ZERO
+var _is_resizing := false
+var _resize_start_mouse := Vector2.ZERO
+var _resize_start_size := DEFAULT_BOX_SIZE
 var _has_entries := false
 
 
@@ -37,16 +67,16 @@ func _build_ui() -> void:
 	mc.anchor_bottom = default_pos[1]
 	mc.offset_left = 0.0
 	mc.offset_top = 0.0
-	mc.offset_right = BOX_MIN_SIZE.x
-	mc.offset_bottom = BOX_MIN_SIZE.y
-	mc.custom_minimum_size = BOX_MIN_SIZE
+	mc.offset_right = _box_size.x
+	mc.offset_bottom = _box_size.y
+	mc.custom_minimum_size = _box_size
 	mc.mouse_filter = Control.MOUSE_FILTER_STOP
 	mc.gui_input.connect(_on_drag_gui_input)
 	add_child(mc)
 	margin_container = mc
 
 	panel_container = PanelContainer.new()
-	panel_container.custom_minimum_size = BOX_MIN_SIZE
+	panel_container.custom_minimum_size = _box_size
 	panel_container.mouse_filter = Control.MOUSE_FILTER_PASS
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color(0.09, 0.11, 0.20, 0.84)
@@ -62,7 +92,7 @@ func _build_ui() -> void:
 	panel_style.content_margin_left = 8
 	panel_style.content_margin_top = 6
 	panel_style.content_margin_right = 8
-	panel_style.content_margin_bottom = 8
+	panel_style.content_margin_bottom = 14
 	panel_container.add_theme_stylebox_override("panel", panel_style)
 	mc.add_child(panel_container)
 
@@ -71,7 +101,7 @@ func _build_ui() -> void:
 	vbox.mouse_filter = Control.MOUSE_FILTER_PASS
 	panel_container.add_child(vbox)
 
-	# Header bar (direct drag handle + Clear button)
+	# Header bar (direct drag handle + Font size buttons + Clear button)
 	header_panel = PanelContainer.new()
 	header_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	header_panel.mouse_default_cursor_shape = Control.CURSOR_MOVE
@@ -91,7 +121,7 @@ func _build_ui() -> void:
 	vbox.add_child(header_panel)
 
 	var header_hbox := HBoxContainer.new()
-	header_hbox.add_theme_constant_override("separation", 8)
+	header_hbox.add_theme_constant_override("separation", 5)
 	header_hbox.mouse_filter = Control.MOUSE_FILTER_PASS
 	header_panel.add_child(header_hbox)
 
@@ -103,10 +133,28 @@ func _build_ui() -> void:
 	title_label.add_theme_color_override("font_color", Color(0.95, 0.80, 0.55, 1.0))
 	header_hbox.add_child(title_label)
 
+	font_dec_button = Button.new()
+	font_dec_button.text = "A-"
+	font_dec_button.tooltip_text = "Decrease text size"
+	font_dec_button.focus_mode = Control.FOCUS_NONE
+	font_dec_button.custom_minimum_size = Vector2(30, 22)
+	font_dec_button.add_theme_font_size_override("font_size", 12)
+	font_dec_button.pressed.connect(_on_font_dec_pressed)
+	header_hbox.add_child(font_dec_button)
+
+	font_inc_button = Button.new()
+	font_inc_button.text = "A+"
+	font_inc_button.tooltip_text = "Increase text size"
+	font_inc_button.focus_mode = Control.FOCUS_NONE
+	font_inc_button.custom_minimum_size = Vector2(30, 22)
+	font_inc_button.add_theme_font_size_override("font_size", 12)
+	font_inc_button.pressed.connect(_on_font_inc_pressed)
+	header_hbox.add_child(font_inc_button)
+
 	clear_button = Button.new()
 	clear_button.text = "Clear"
 	clear_button.focus_mode = Control.FOCUS_NONE
-	clear_button.custom_minimum_size = Vector2(52, 22)
+	clear_button.custom_minimum_size = Vector2(50, 22)
 	clear_button.add_theme_font_size_override("font_size", 12)
 	clear_button.pressed.connect(clear_output)
 	header_hbox.add_child(clear_button)
@@ -117,15 +165,20 @@ func _build_ui() -> void:
 	output_label.scroll_following = true
 	output_label.fit_content = false
 	output_label.selection_enabled = false
-	output_label.custom_minimum_size = Vector2(420, 350)
+	output_label.custom_minimum_size = Vector2(_box_size.x - 20.0, _box_size.y - 54.0)
 	output_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	output_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	output_label.mouse_filter = Control.MOUSE_FILTER_PASS
 	output_label.mouse_default_cursor_shape = Control.CURSOR_MOVE
-	output_label.add_theme_font_size_override("normal_font_size", 22)
+	output_label.add_theme_font_size_override("normal_font_size", _font_size)
 	output_label.add_theme_constant_override("outline_size", 2)
 	output_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	vbox.add_child(output_label)
+
+	# Bottom-right corner grip for resizing width/height
+	var resize_grip := CornerResizeGrip.new()
+	resize_grip.gui_input.connect(_on_resize_grip_gui_input)
+	mc.add_child(resize_grip)
 
 	# Move UI overlay (for Alt Move UI mode)
 	move_ui_bg = Panel.new()
@@ -152,6 +205,64 @@ func _build_ui() -> void:
 	move_ui_bg.add_child(move_label)
 
 	_show_placeholder()
+
+
+func load_position_and_scale():
+	super.load_position_and_scale()
+	if SavedVariables.has_data("macros", "output_size"):
+		var saved_size = SavedVariables.get_data("macros", "output_size")
+		if saved_size is Vector2:
+			_apply_box_size(Vector2(
+				clampf(saved_size.x, MIN_BOX_SIZE.x, MAX_BOX_SIZE.x),
+				clampf(saved_size.y, MIN_BOX_SIZE.y, MAX_BOX_SIZE.y)
+			))
+	if SavedVariables.has_data("macros", "output_font_size"):
+		var saved_font := int(SavedVariables.get_data("macros", "output_font_size"))
+		_apply_font_size(clampi(saved_font, MIN_FONT_SIZE, MAX_FONT_SIZE))
+
+
+func reset_position():
+	_apply_box_size(DEFAULT_BOX_SIZE)
+	_apply_font_size(DEFAULT_FONT_SIZE)
+	GameEvents.emit_variable_saved("macros", "output_size", _box_size)
+	GameEvents.emit_variable_saved("macros", "output_font_size", _font_size)
+	super.reset_position()
+
+
+func _apply_box_size(new_size: Vector2) -> void:
+	_box_size = new_size
+	if panel_container:
+		panel_container.custom_minimum_size = _box_size
+	if output_label:
+		output_label.custom_minimum_size = Vector2(
+			maxf(_box_size.x - 20.0, 120.0),
+			maxf(_box_size.y - 54.0, 50.0)
+		)
+	if margin_container:
+		margin_container.custom_minimum_size = _box_size
+		margin_container.offset_right = margin_container.offset_left + _box_size.x
+		margin_container.offset_bottom = margin_container.offset_top + _box_size.y
+		margin_container.size = _box_size
+
+
+func _apply_font_size(new_size: int) -> void:
+	_font_size = clampi(new_size, MIN_FONT_SIZE, MAX_FONT_SIZE)
+	if output_label:
+		output_label.add_theme_font_size_override("normal_font_size", _font_size)
+
+
+func _on_font_dec_pressed() -> void:
+	if Global.is_moving_ui:
+		return
+	_apply_font_size(_font_size - FONT_SIZE_STEP)
+	GameEvents.emit_variable_saved("macros", "output_font_size", _font_size)
+
+
+func _on_font_inc_pressed() -> void:
+	if Global.is_moving_ui:
+		return
+	_apply_font_size(_font_size + FONT_SIZE_STEP)
+	GameEvents.emit_variable_saved("macros", "output_font_size", _font_size)
 
 
 func _show_placeholder() -> void:
@@ -212,8 +323,36 @@ func _on_drag_gui_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+func _on_resize_grip_gui_input(event: InputEvent) -> void:
+	if Global.is_moving_ui:
+		if event is InputEventMouseButton:
+			on_container_mouse_button_event(event)
+		return
+
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_is_resizing = true
+			_resize_start_mouse = get_viewport().get_mouse_position()
+			_resize_start_size = _box_size
+		else:
+			if _is_resizing:
+				_is_resizing = false
+				GameEvents.emit_variable_saved("macros", "output_size", _box_size)
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseMotion and _is_resizing:
+		var scale_factor := maxf(margin_container.scale.x, 0.1)
+		var delta := (get_viewport().get_mouse_position() - _resize_start_mouse) / scale_factor
+		var new_size := Vector2(
+			clampf(_resize_start_size.x + delta.x, MIN_BOX_SIZE.x, MAX_BOX_SIZE.x),
+			clampf(_resize_start_size.y + delta.y, MIN_BOX_SIZE.y, MAX_BOX_SIZE.y)
+		)
+		_apply_box_size(new_size)
+		get_viewport().set_input_as_handled()
+
+
 func on_move_ui_on() -> void:
 	_is_direct_dragging = false
+	_is_resizing = false
 	move_ui_bg.show()
 
 

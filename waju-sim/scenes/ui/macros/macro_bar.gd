@@ -14,6 +14,24 @@ const GRID_COLUMNS := 5
 const GRID_ROWS := 5
 const TOTAL_SLOTS := GRID_COLUMNS * GRID_ROWS
 const SLOT_MIN_SIZE := Vector2(128, 34)
+const MIN_SCALE := 0.45
+const MAX_SCALE := 1.60
+
+
+class CornerResizeGrip extends Control:
+	func _ready() -> void:
+		custom_minimum_size = Vector2(18, 18)
+		size_flags_horizontal = Control.SIZE_SHRINK_END
+		size_flags_vertical = Control.SIZE_SHRINK_END
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		mouse_default_cursor_shape = Control.CURSOR_FDIAGSIZE
+		tooltip_text = "Drag corner to scale Macro Bar"
+
+	func _draw() -> void:
+		var col := Color(0.95, 0.80, 0.55, 0.78)
+		draw_line(Vector2(6, 15), Vector2(15, 6), col, 1.5, true)
+		draw_line(Vector2(10, 15), Vector2(15, 10), col, 1.5, true)
+		draw_line(Vector2(14, 15), Vector2(15, 14), col, 1.5, true)
 
 
 class MacroSlotButton extends Button:
@@ -55,6 +73,10 @@ var _slots: Array[MacroSlotButton] = []
 var _slot_macros: Array = []
 var _is_direct_dragging := false
 var _drag_prev_mouse_pos := Vector2.ZERO
+var _is_resizing := false
+var _resize_start_mouse := Vector2.ZERO
+var _resize_start_scale := 1.0
+var _resize_base_size := Vector2(680, 230)
 
 
 func _ready() -> void:
@@ -99,8 +121,8 @@ func _build_ui() -> void:
 	panel_style.corner_radius_bottom_left = 8
 	panel_style.content_margin_left = 8
 	panel_style.content_margin_top = 6
-	panel_style.content_margin_right = 8
-	panel_style.content_margin_bottom = 8
+	panel_style.content_margin_right = 14
+	panel_style.content_margin_bottom = 16
 	panel_container.add_theme_stylebox_override("panel", panel_style)
 	mc.add_child(panel_container)
 
@@ -179,6 +201,11 @@ func _build_ui() -> void:
 		slot_btn.pressed.connect(func() -> void: _on_slot_pressed(idx))
 		buttons_grid.add_child(slot_btn)
 		_slots.append(slot_btn)
+
+	# Bottom-right corner grip for uniform scaling
+	var resize_grip := CornerResizeGrip.new()
+	resize_grip.gui_input.connect(_on_resize_grip_gui_input)
+	mc.add_child(resize_grip)
 
 	# Move UI overlay (for Alt Move UI mode)
 	move_ui_bg = Panel.new()
@@ -377,8 +404,38 @@ func _on_drag_gui_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+func _on_resize_grip_gui_input(event: InputEvent) -> void:
+	if Global.is_moving_ui:
+		if event is InputEventMouseButton:
+			on_container_mouse_button_event(event)
+		return
+
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_is_resizing = true
+			_resize_start_mouse = get_viewport().get_mouse_position()
+			_resize_start_scale = margin_container.scale.x
+			_resize_base_size = margin_container.size
+			if _resize_base_size.length() < 10.0:
+				_resize_base_size = Vector2(680, 230)
+		else:
+			if _is_resizing:
+				_is_resizing = false
+				save_scale()
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseMotion and _is_resizing:
+		var delta := get_viewport().get_mouse_position() - _resize_start_mouse
+		var base_len := maxf(_resize_base_size.length(), 100.0)
+		var diag_dir := _resize_base_size.normalized()
+		var delta_scale := delta.dot(diag_dir) / base_len
+		var new_scale := clampf(_resize_start_scale + delta_scale, MIN_SCALE, MAX_SCALE)
+		margin_container.scale = Vector2(new_scale, new_scale)
+		get_viewport().set_input_as_handled()
+
+
 func on_move_ui_on() -> void:
 	_is_direct_dragging = false
+	_is_resizing = false
 	move_ui_bg.show()
 
 

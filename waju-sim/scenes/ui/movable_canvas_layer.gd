@@ -32,7 +32,7 @@ const DEFAULT_UI_SCALES = {
 	"party_list": Vector2(1, 1),
 	"player_debuffs": Vector2(2, 2),
 	"enmity_cast_bar": Vector2(0.85, 0.85),
-	"macro_bar": Vector2(1, 1),
+	"macro_bar": Vector2(0.85, 0.85),
 	"macro_output": Vector2(1, 1)
 }
 const UI_SCALE_INCREMENT = Vector2(0.05, 0.05)
@@ -92,6 +92,8 @@ func load_position_and_scale():
 		set_anchor_position(SavedVariables.get_data("ui_positions", section_key))
 	if SavedVariables.has_data("ui_scales", section_key):
 		margin_container.scale = SavedVariables.config_file.get_value("ui_scales", section_key)
+	elif DEFAULT_UI_SCALES.has(section_key):
+		margin_container.scale = DEFAULT_UI_SCALES[section_key]
 
 
 func save_position():
@@ -142,12 +144,14 @@ func on_mouse_click_up():
 
 
 func on_mouse_wheel_down():
-	margin_container.scale = margin_container.scale - UI_SCALE_INCREMENT
+	var next_scale := margin_container.scale - UI_SCALE_INCREMENT
+	margin_container.scale = Vector2(maxf(next_scale.x, 0.4), maxf(next_scale.y, 0.4))
 	save_scale()
 
 
 func on_mouse_wheel_up():
-	margin_container.scale = margin_container.scale + UI_SCALE_INCREMENT
+	var next_scale := margin_container.scale + UI_SCALE_INCREMENT
+	margin_container.scale = Vector2(minf(next_scale.x, 2.5), minf(next_scale.y, 2.5))
 	save_scale()
 
 
