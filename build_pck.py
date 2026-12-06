@@ -39,6 +39,14 @@ ADDED_ASSETS = [
     "scenes/ui/macros/markers/mark_link2.png",
     "scenes/ui/macros/markers/mark_stop1.png",
     "scenes/ui/macros/markers/mark_stop2.png",
+    "scenes/ui/macros/markers/mark_tar1.png",
+    "scenes/ui/macros/markers/mark_tar2.png",
+    "scenes/ui/macros/markers/mark_tar3.png",
+    "scenes/ui/macros/markers/mark_tar4.png",
+    "scenes/ui/macros/markers/mark_shape1.png",
+    "scenes/ui/macros/markers/mark_shape2.png",
+    "scenes/ui/macros/markers/mark_shape3.png",
+    "scenes/ui/macros/markers/mark_shape4.png",
 ]
 
 ADDED_CLASSES = [

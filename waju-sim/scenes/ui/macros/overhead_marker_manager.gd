@@ -10,7 +10,15 @@ const MARKER_FILES := {
 	"bind1": "res://scenes/ui/macros/markers/mark_link1.png",
 	"bind2": "res://scenes/ui/macros/markers/mark_link2.png",
 	"ignore1": "res://scenes/ui/macros/markers/mark_stop1.png",
-	"ignore2": "res://scenes/ui/macros/markers/mark_stop2.png"
+	"ignore2": "res://scenes/ui/macros/markers/mark_stop2.png",
+	"attack1": "res://scenes/ui/macros/markers/mark_tar1.png",
+	"attack2": "res://scenes/ui/macros/markers/mark_tar2.png",
+	"attack3": "res://scenes/ui/macros/markers/mark_tar3.png",
+	"attack4": "res://scenes/ui/macros/markers/mark_tar4.png",
+	"circle": "res://scenes/ui/macros/markers/mark_shape1.png",
+	"cross": "res://scenes/ui/macros/markers/mark_shape2.png",
+	"square": "res://scenes/ui/macros/markers/mark_shape3.png",
+	"triangle": "res://scenes/ui/macros/markers/mark_shape4.png"
 }
 
 const TARGET_MARKER_PATH := "Lockon/TargetMarker"
@@ -83,6 +91,8 @@ func _process(_delta: float) -> void:
 
 func resolve_marker_key(raw_key: String) -> String:
 	var key := raw_key.strip_edges().to_lower()
+	if key == "clear":
+		return "clear"
 	if key == "short_spread":
 		return "bind1" if Global.player_role_key in Global.SUP_ROLE_KEYS else "bind2"
 	if key == "long_spread":
@@ -93,19 +103,16 @@ func resolve_marker_key(raw_key: String) -> String:
 
 
 func detect_marker_from_macro(macro: Dictionary) -> String:
-	var explicit := str(macro.get("marker", ""))
-	if not explicit.is_empty():
+	if macro.has("marker"):
+		var explicit := str(macro.get("marker", ""))
+		if explicit.is_empty():
+			return ""
 		return resolve_marker_key(explicit)
 
 	var text_lower := str(macro.get("text", "")).to_lower()
-	if text_lower.contains("bind1"):
-		return "bind1"
-	if text_lower.contains("bind2"):
-		return "bind2"
-	if text_lower.contains("ignore1"):
-		return "ignore1"
-	if text_lower.contains("ignore2"):
-		return "ignore2"
+	for key: String in MARKER_FILES:
+		if text_lower.contains(key):
+			return key
 	if text_lower.contains("short spread"):
 		return resolve_marker_key("short_spread")
 	if text_lower.contains("long spread"):
@@ -119,6 +126,9 @@ func toggle_player_marker(raw_key: String) -> void:
 		return
 	var player := get_tree().get_first_node_in_group("player")
 	if player == null:
+		return
+	if resolved == "clear":
+		clear_marker(player)
 		return
 	if get_marker_key(player) == resolved:
 		clear_marker(player)

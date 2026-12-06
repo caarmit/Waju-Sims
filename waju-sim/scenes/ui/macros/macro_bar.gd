@@ -9,6 +9,7 @@ class_name MacroBar
 signal macro_triggered(macro: Dictionary)
 signal edit_macros_requested()
 signal macros_reordered(macros: Array)
+signal loadout_selected(loadout_name: String)
 
 const GRID_COLUMNS := 5
 const GRID_ROWS := 5
@@ -64,11 +65,13 @@ class MacroSlotButton extends Button:
 
 var panel_container: PanelContainer
 var buttons_grid: GridContainer
+var loadout_select: OptionButton
 var edit_button: Button
 var lock_button: Button
 var move_ui_bg: Panel
 
 var is_locked := false
+var _loadout_order: Array = []
 var _slots: Array[MacroSlotButton] = []
 var _slot_macros: Array = []
 var _is_direct_dragging := false
@@ -163,6 +166,14 @@ func _build_ui() -> void:
 	title_label.add_theme_color_override("font_color", Color(0.95, 0.80, 0.55, 1.0))
 	header_hbox.add_child(title_label)
 
+	loadout_select = OptionButton.new()
+	loadout_select.tooltip_text = "Switch macro loadout"
+	loadout_select.focus_mode = Control.FOCUS_NONE
+	loadout_select.custom_minimum_size = Vector2(120, 22)
+	loadout_select.add_theme_font_size_override("font_size", 12)
+	loadout_select.item_selected.connect(_on_loadout_item_selected)
+	header_hbox.add_child(loadout_select)
+
 	lock_button = Button.new()
 	lock_button.text = "Lock"
 	lock_button.tooltip_text = "Toggle drag-to-rearrange for macro buttons"
@@ -232,6 +243,28 @@ func _build_ui() -> void:
 	move_ui_bg.add_child(move_label)
 
 	_refresh_slots()
+
+
+func set_loadouts(loadout_order: Array, active_name: String) -> void:
+	_loadout_order = loadout_order.duplicate(true)
+	if loadout_select == null:
+		return
+	loadout_select.clear()
+	var selected_idx := 0
+	for i in range(_loadout_order.size()):
+		var name_str := str(_loadout_order[i])
+		loadout_select.add_item(name_str)
+		if name_str == active_name:
+			selected_idx = i
+	if loadout_select.item_count > 0:
+		loadout_select.select(selected_idx)
+
+
+func _on_loadout_item_selected(index: int) -> void:
+	if Global.is_moving_ui:
+		return
+	if index >= 0 and index < _loadout_order.size():
+		loadout_selected.emit(str(_loadout_order[index]))
 
 
 func set_macros(macros: Array) -> void:

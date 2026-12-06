@@ -57,7 +57,10 @@ var save_data: Dictionary = {
 	"ui_scales": {},
 	"macros": {
 		"list": [],
-		"initialized": false
+		"initialized": false,
+		"loadouts": {},
+		"loadout_order": [],
+		"active_loadout": "LPDU"
 	}
 	
 	## Encounter specific waymarks
@@ -174,6 +177,39 @@ func has_initialized_macros() -> bool:
 func save_macros(macros: Array) -> void:
 	on_variable_saved("macros", "initialized", true)
 	on_variable_saved("macros", "list", macros.duplicate(true))
+
+
+func get_macro_loadouts() -> Dictionary:
+	if has_data("macros", "loadouts"):
+		var raw = get_data("macros", "loadouts")
+		if raw is Dictionary:
+			return raw.duplicate(true)
+	return {}
+
+
+func get_macro_loadout_order() -> Array:
+	if has_data("macros", "loadout_order"):
+		var raw = get_data("macros", "loadout_order")
+		if raw is Array:
+			return raw.duplicate(true)
+	return []
+
+
+func get_active_macro_loadout() -> String:
+	if has_data("macros", "active_loadout"):
+		return str(get_data("macros", "active_loadout"))
+	return "LPDU"
+
+
+func save_macro_loadouts(loadouts: Dictionary, order: Array, active_name: String) -> void:
+	on_variable_saved("macros", "initialized", true)
+	on_variable_saved("macros", "loadouts", loadouts.duplicate(true))
+	on_variable_saved("macros", "loadout_order", order.duplicate(true))
+	on_variable_saved("macros", "active_loadout", active_name)
+	var active_list: Array = []
+	if loadouts.has(active_name) and loadouts[active_name] is Array:
+		active_list = loadouts[active_name].duplicate(true)
+	on_variable_saved("macros", "list", active_list)
 
 
 func get_encounter_data(category: String, key: String) -> Variant:
